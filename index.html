@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="hi-Latn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trading Journal</title><meta name="theme-color" content="#08785a">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Trading Journal">
+<style>[hidden]{display:none!important}body{margin:0}</style>
+<style>
+/* layout: sunrise header, tabs, then sheet / record / strategy view. One bright look by choice. */
+:root{color-scheme:light;--bg:#f2fbf6;--card:#fff;--fg:#14342b;--mute:#4c6b61;--line:#cbe8da;--accent:#08785a;--on:#fff;--up:#08784a;--down:#c0392b;--sun:#ffd45c;--sky:#e3f4ff;--mint:#dcf7e8;--peach:#ffeadb;--lemon:#fff5cc}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 Inter,system-ui,sans-serif;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1,h2,.num b{font-family:"Space Grotesk",system-ui,sans-serif;margin:0}
+h1{font-size:24px}h2{font-size:15px;margin-bottom:10px}
+header,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute);min-width:0}
+input,select,textarea,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-width:0;width:100%}
+textarea{min-height:64px;resize:vertical}
+button{width:auto;cursor:pointer;font-weight:500}
+button.on,button.main{background:var(--accent);border-color:var(--accent);color:var(--on)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+fieldset{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:14px;min-width:0}
+.num{font-size:12px;color:var(--mute)}.num b{display:block;font-size:20px;color:var(--fg);font-variant-numeric:tabular-nums}
+.num b.up,.up{color:var(--up)}.num b.down,.down{color:var(--down)}
+.trade{border-top:1px solid var(--line);padding:12px 0}
+.wide{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{font-size:12px;color:var(--mute);font-weight:500}
+svg{width:100%;height:150px;display:block}
+.note{color:var(--mute);font-size:12px;margin:0}
+header{background:linear-gradient(120deg,#ffe27a,#b9f0cf 60%,#bfe6ff);border-radius:18px;padding:16px}
+.card{border-radius:16px;box-shadow:0 4px 14px rgba(8,120,90,.07)}
+h2{color:var(--accent)}
+input,select,textarea{border-radius:10px}button{border-radius:999px;padding:8px 14px}
+.grid>.num{background:var(--mint);border-radius:12px;padding:10px 12px}
+.grid>.num:nth-child(4n+2){background:var(--sky)}.grid>.num:nth-child(4n+3){background:var(--lemon)}.grid>.num:nth-child(4n){background:var(--peach)}
+.stack{display:flex;flex-direction:column;gap:14px}
+.alert{border-radius:12px;padding:10px 12px;margin:10px 0 0;background:var(--mint);font-weight:500}
+.alert.warn{background:var(--peach);color:#8a2b1d}
+.checks label{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--fg);padding:4px 0}
+.checks input{width:auto;accent-color:var(--accent)}
+summary{cursor:pointer;font-weight:600;color:var(--accent)}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}
+.shots div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.shots img{width:100%;height:100px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:zoom-in}
+dialog{border:0;border-radius:14px;padding:10px;max-width:96vw;max-height:92vh;background:var(--card)}
+dialog img{display:block;max-width:100%;max-height:78vh;margin:0 auto 8px}
+dialog::backdrop{background:rgba(10,40,30,.8)}
+header nav{justify-content:flex-start}
+@media (max-width:520px){input,select,textarea{font-size:16px}button{min-height:42px}}
+.pats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.pats figure{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px;min-width:0}
+.pats svg{height:90px}.pats b{display:block;color:var(--accent)}.pats span{font-size:12px;color:var(--mute)}
+#splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;background:linear-gradient(160deg,#063d31,#0b7a5a 60%,#12a071);color:#fff;transition:opacity .5s,visibility .5s}
+#splash.gone{opacity:0;visibility:hidden}
+#splash .ic{width:96px;height:96px;border-radius:24px;animation:pop .7s cubic-bezier(.2,1.5,.4,1) both}
+#splash h1{font-size:36px;display:flex;justify-content:center;flex-wrap:wrap}
+#splash h1 span{white-space:pre;animation:rise .5s both}
+#splash .me{display:flex;flex-direction:column;align-items:center;gap:10px;animation:rise .7s 1.3s both}
+#splash .me img{width:92px;height:92px;border-radius:50%;object-fit:cover;border:3px solid #ffd45c}
+#splash .me p{margin:0;font-size:17px;color:#ffe9a3;font-weight:600}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+@keyframes rise{from{transform:translateY(22px);opacity:0}}
+@media (prefers-reduced-motion:reduce){#splash *{animation:none!important}}
+</style>
+</head><body>
+<div id="splash"><img class="ic" src="icon-192.png" alt=""><h1 id="splashName" aria-label="Trading Journal"></h1>
+<div class="me"><img src="photo.jpg" alt="Satyam Kr. Saurabh" onerror="this.remove()"><p>By - Satyam Kr. Saurabh</p></div></div>
+<script>
+(()=>{const h=document.getElementById("splashName"),s=document.getElementById("splash");
+[..."Trading Journal"].forEach((c,i)=>{const e=document.createElement("span");e.textContent=c;e.style.animationDelay=(.4+i*.06)+"s";h.append(e)});
+const end=()=>{s.classList.add("gone");setTimeout(()=>s.remove(),600)};s.onclick=end;setTimeout(end,3400)})();
+</script>
+<main>
+<header><div><h1>🌱 Trading Journal</h1><p style="margin:2px 0" id="quote"></p><p class="note" id="status" role="status">Data load ho raha hai…</p></div>
+<nav class="row"><button id="tabSheet" class="on">Aaj ki sheet</button><button id="tabData">Record aur analysis</button><button id="tabPlan">Strategy aur risk</button><button id="tabExp">Expiry calendar</button><button id="tabPat">Candle patterns</button></nav></header>
+
+<section id="sheetView">
+<p class="alert" id="expToday" style="margin:0 0 14px"></p>
+<p class="alert warn" id="warn" role="alert" style="margin:0 0 14px" hidden></p>
+<fieldset id="form">
+ <div class="card grid">
+  <label>Tarikh (purani sheet ke liye badlein)<input type="date" id="date"></label>
+  <label>Shuruaati capital ₹ (sirf ek baar)<input type="number" id="start" step="any" inputmode="decimal"></label>
+  <label>Aaj paisa add (+) ya nikala (−) ₹<input type="number" id="fund" step="any"></label>
+ </div>
+ <div class="card grid">
+  <div class="num">Opening capital<b id="open">–</b></div>
+  <div class="num">Aaj ka net P&amp;L<b id="net">–</b></div>
+  <div class="num">Trades<b id="count">0</b></div>
+  <div class="num">Closing money<b id="close">–</b></div>
+ </div>
+ <div class="card"><h2>Aaj ka risk meter</h2><div id="meter"></div></div>
+ <div class="card checks"><h2>Trade se pehle checklist</h2><div id="checks"></div></div>
+ <details class="card"><summary>Position size calculator</summary>
+  <div class="grid" style="margin-top:10px"><label>Entry price<input type="number" id="cEntry" step="any"></label><label>Stop loss<input type="number" id="cSl" step="any"></label><label>Lot size (stock ho to 1)<input type="number" id="cLot" min="1" value="1"></label></div>
+  <p class="alert" id="cOut" role="status"></p></details>
+ <div class="card"><h2>Aaj ke trades</h2><datalist id="stratList"></datalist><datalist id="idxList"></datalist><div id="trades"></div>
+  <div class="row"><button type="button" id="add">+ Trade jodein</button>
+  <label>Brokerage aur charges (poore din) ₹<input type="number" id="charges" step="any" min="0"></label></div></div>
+ <div class="card" id="shotCard"><h2>Setup ke screenshot</h2>
+  <label>Chart ki photo chunein (ek ya zyada)<input type="file" id="file" accept="image/*" multiple></label>
+  <p class="note" id="shotNote" role="status"></p><div class="shots" id="shots"></div></div>
+ <div class="card"><h2>Din ka review</h2><div class="grid">
+  <label>Market kaisa tha<select id="market"><option value="">Chunein</option><option>Trending up</option><option>Trending down</option><option>Sideways</option><option>Volatile</option></select></label>
+  <label>Mera mood<select id="mood"><option value="">Chunein</option><option>Shant</option><option>Confident</option><option>Dar</option><option>Lalach</option><option>Gussa / revenge</option><option>FOMO</option></select></label>
+  <label>Rules follow kiye?<select id="rules"><option value="">Chunein</option><option>Haan</option><option>Thode</option><option>Nahi</option></select></label></div>
+  <div class="grid" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">
+  <label>Aaj ka plan<textarea id="plan"></textarea></label><label>Galtiyan<textarea id="mistake"></textarea></label><label>Aaj ki seekh<textarea id="lesson"></textarea></label></div></div>
+ <div class="row"><button type="button" class="main" id="save">Sheet save karein</button><button type="button" id="del">Is din ki sheet mitayein</button></div>
+</fieldset>
+</section>
+
+<section id="dataView" hidden class="stack">
+ <div class="card grid"><label>Se<input type="date" id="from"></label><label>Tak<input type="date" id="to"></label></div>
+ <div class="card grid" id="stats"></div>
+ <div class="card"><h2>Capital ka safar</h2><div id="line"></div></div>
+ <div class="card"><h2>Roz ka profit / loss</h2><div id="bars"></div></div>
+ <div class="card"><h2>Setup ke hisaab se (charges se pehle)</h2><div class="wide" id="setups"></div></div>
+ <div class="card"><h2>Mahine ka hisaab</h2><div class="wide" id="months"></div></div>
+ <div class="card"><h2>Mood ka asar</h2><div class="wide" id="moods"></div></div>
+ <div class="card"><h2>Rules follow karne ka asar</h2><div class="wide" id="ruleStats"></div></div>
+ <div class="card"><h2>Har din ka record</h2><p class="note">Tarikh dabayein to wo sheet khul jayegi.</p><div class="wide" id="history"></div></div>
+ <div class="row" style="justify-content:flex-start"><button id="csv">CSV download karein</button><button id="backup" class="main">Poora backup (photo ke saath)</button></div>
+ <div class="card"><label>Backup file se data wapas laayein<input type="file" id="restore" accept=".json,application/json"></label><p class="note" id="bkNote" role="status">Data sirf is phone mein hai. Har hafte backup lein. Restore karne par same tarikh ki sheet aur settings backup wali se badal jayengi.</p></div>
+</section>
+
+<section id="expView" hidden class="stack">
+ <div class="card"><h2>Agli expiry</h2><div class="wide" id="nextExp"></div></div>
+ <div class="card"><h2>Aane wale 60 din</h2><div class="wide" id="calExp"></div></div>
+ <div class="card"><label>Extra market holidays (har line mein ek tarikh, jaise 2027-03-22)<textarea id="holidays"></textarea></label>
+  <p class="note">2026 ki NSE holidays pehle se jodi hui hain. 2027 ki official list abhi judi nahi hai (sirf 26 January), isliye 2027 ki tarikhein kachchi hain. List aane par yahan jodein. Expiry ke niyam 22 December 2026 ko check kiye gaye the; exchange badal sakta hai, trade se pehle broker par confirm karein.</p></div>
+</section>
+<section id="patView" hidden class="stack">
+ <div class="card"><h2>Important candlestick patterns</h2><div class="pats" id="candles"></div></div>
+ <div class="card"><h2>Important chart patterns</h2><div class="pats" id="charts"></div></div>
+ <p class="note">Ye padhai ke liye saral chitra hain, buy/sell ki salah nahi. Koi bhi pattern fail ho sakta hai. Trend, level, volume aur agli candle ki confirmation dekhein aur stop loss rakhein.</p>
+</section>
+<dialog id="zoom"><img id="zoomImg" alt="Setup screenshot"><button type="button" id="zoomX">Band karein</button></dialog>
+
+<section id="planView" hidden class="stack">
+<fieldset id="planForm">
+ <div class="card"><h2>Mere risk rules</h2><div class="grid">
+  <label>Har trade par risk (capital ka %)<input type="number" id="riskPct" step="any" min="0"></label>
+  <label>Din ka max loss ₹<input type="number" id="maxLoss" step="any" min="0"></label>
+  <label>Din mein max trades<input type="number" id="maxTrades" min="0"></label></div></div>
+ <div class="card"><h2>Meri checklist</h2><label>Har line mein ek rule<textarea id="checklist" rows="6"></textarea></label></div>
+ <div class="card"><h2>Meri strategies</h2><p class="note">Apni ebook ki strategies yahan likhein. Inke naam trade ke "Setup" box mein chunne ko milenge.</p><div id="strats"></div>
+  <div class="row" style="justify-content:flex-start;margin-top:10px"><button type="button" class="main" id="addStrat">+ Strategy jodein</button><button type="button" id="examples">Aam examples jodein</button></div></div>
+</fieldset>
+ <div class="card"><h2>Risk management ke basic niyam</h2><ul style="margin:0;padding-left:18px">
+  <li>Entry se pehle stop loss tay karein aur use door na khiskayein.</li>
+  <li>Ek trade par capital ka chhota hissa hi risk karein, aam taur par 1–2% ya usse kam.</li>
+  <li>Din ka max loss poora ho jaye to us din trading band.</li>
+  <li>Loss wapas lene ke liye quantity na badhayein.</li>
+  <li>Target kam se kam risk ka do guna (1:2) ho to trade par vichaar karein.</li></ul>
+  <p class="note">Ye padhai ke liye aam niyam hain, investment salah nahi. Stop loss par bhi gap ya slippage se nuksaan zyada ho sakta hai.</p></div>
+</section>
+</main>
+<script>
+// phone ke andar (IndexedDB) data save karne wala store
+const localStore=(()=>{
+ const open=new Promise((ok,no)=>{const r=indexedDB.open("trading-journal",1);r.onupgradeneeded=()=>{r.result.createObjectStore("docs");r.result.createObjectStore("images")};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+ const run=async(store,mode,fn)=>{const db=await open;return new Promise((ok,no)=>{const t=db.transaction(store,mode),r=fn(t.objectStore(store));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})};
+ const all=async store=>{const keys=await run(store,"readonly",o=>o.getAllKeys()),vals=await run(store,"readonly",o=>o.getAll());return keys.map((k,i)=>[k,vals[i]])};
+ const urls={};
+ return{run,all,url:async id=>{if(!urls[id]){const b=await run("images","readonly",o=>o.get(id));if(b)urls[id]=URL.createObjectURL(b)}return urls[id]}};
+})();
+window.claude=(()=>{
+ let listener;
+ const snap=async()=>({docs:(await localStore.all("docs")).map(([id,d])=>({id,data:()=>d})),metadata:{fromCache:false}});
+ const emit=async()=>listener&&listener(await snap());
+ const col={onSnapshot:(f,err)=>{listener=f;emit().catch(err)},get:snap,doc:id=>({set:async d=>{await localStore.run("docs","readwrite",o=>o.put(d,id));await emit()},delete:async()=>{await localStore.run("docs","readwrite",o=>o.delete(id));await emit()}})};
+ const api={db:{collection:()=>col},user:{id:async()=>"me"},
+  assets:{upload:async b=>{const id="img-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);await localStore.run("images","readwrite",o=>o.put(b,id));return{id}},delete:id=>localStore.run("images","readwrite",o=>o.delete(id))},
+  downloads:{save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data]));a.download=filename;document.body.append(a);a.click();a.remove()}}};
+ return{use:async n=>api[n]||null};
+})();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
+const inr=v=>(v<0?"−":"")+"₹"+Math.abs(v).toLocaleString("en-IN",{maximumFractionDigits:2});
+const DAY=["fund","charges","market","mood","rules","plan","mistake","lesson"];
+const TF=[["symbol","Stock / Index","text"],["side","Buy / Sell",["Buy","Sell"]],["qty","Quantity","number"],["entry","Entry price","number"],["exit","Exit price","number"],["sl","Stop loss","number"],["target","Target","number"],["setup","Strategy / setup","text"]];
+const DEF=()=>({start:null,riskPct:1,maxLoss:"",maxTrades:"",strategies:[],holidays:[],checklist:["Trend dekh liya","Stop loss tay hai","Risk limit ke andar hai","Strategy ke niyam poore hain","Mann shant hai, badle wala trade nahi"]});
+const EX=[{name:"Breakout",entry:"Range ya resistance ke upar volume ke saath candle close",exit:"SL breakout level ke neeche, target risk ka 2 guna"},{name:"Pullback",entry:"Trend mein support ya moving average tak wapas aane par confirmation candle",exit:"SL swing low ke neeche, target pichhla high"},{name:"Reversal",entry:"Strong support ya resistance par rejection candle aur agli candle se confirmation",exit:"SL rejection candle ke paar, target agla level"}];
+let cfg=DEF(),days={},start=null,date=today(),cur,dirty=false,timer,col=null,dl=null,ready=false,chain=Promise.resolve(),pending=0,lastToday=today();
+const blank=()=>({fund:"",checks:{},shots:[],charges:"",market:"",mood:"",rules:"",plan:"",mistake:"",lesson:"",trades:[{side:"Buy"}]});
+const copy=o=>JSON.parse(JSON.stringify(o));
+const done=t=>t.entry!==""&&t.entry!=null&&t.exit!==""&&t.exit!=null&&n(t.qty)>0;
+const pnl=t=>done(t)?(n(t.exit)-n(t.entry))*n(t.qty)*(t.side==="Sell"?-1:1):0;
+const used=t=>TF.some(([k])=>k!=="side"&&t[k]);
+const net=d=>(d.trades||[]).reduce((s,t)=>s+pnl(t),0)-n(d.charges);
+const count=d=>(d.trades||[]).filter(used).length;
+function ledger(){const all={...days};if(dirty)all[date]=cur;let bal=n(start);
+ return Object.keys(all).sort().map(k=>{const d=all[k],open=bal,p=net(d);bal=open+n(d.fund)+p;return{k,d,open,net:p,close:bal,count:count(d)}})}
+const status=t=>$("status").textContent=t;
+
+const riskOf=t=>t.sl!==""&&t.sl!=null&&t.entry!==""&&t.entry!=null&&n(t.qty)>0?Math.abs(n(t.entry)-n(t.sl))*n(t.qty):0;
+const opening=()=>{const b=ledger().filter(r=>r.k<date).pop();return b?b.close:n(start)};
+function totals(){
+ const open=opening(),p=net(cur),c=count(cur),allow=open*n(cfg.riskPct)/100;
+ $("open").textContent=inr(open);$("net").textContent=inr(p);$("net").className=p>0?"up":p<0?"down":"";
+ $("count").textContent=c;$("close").textContent=inr(open+n(cur.fund)+p);
+ [...$("trades").children].forEach((el,i)=>{const t=cur.trades[i],o=el.querySelector("output"),r=riskOf(t),bits=[done(t)?"P&L "+inr(pnl(t)):"Exit bharne par P&L dikhega"];
+  if(r){bits.push("Risk "+inr(r));if(done(t))bits.push((pnl(t)/r).toFixed(2)+"R");if(t.target!==""&&t.target!=null)bits.push("Plan 1:"+(Math.abs(n(t.target)-n(t.entry))*n(t.qty)/r).toFixed(1));if(allow>0&&r>allow)bits.push("⚠ risk limit se zyada")}
+  else if(used(t))bits.push("⚠ stop loss bharein");
+  o.textContent=bits.join(" · ");o.className=pnl(t)>0?"up":pnl(t)<0?"down":""});
+ const w=[],ml=n(cfg.maxLoss),mt=n(cfg.maxTrades);
+ if(ml>0&&-p>=ml)w.push("Aaj ki loss limit poori ho gayi. Aaj trading band karein.");
+ if(mt>0&&c>=mt)w.push("Aaj ke "+mt+" trades ho chuke. Ab naya trade nahi.");
+ const m=$("meter");m.textContent="";
+ const add=(text,cls)=>{const e=document.createElement("p");e.className="alert "+cls;e.textContent=text;m.append(e)};
+ add("Har trade par max risk: "+inr(allow)+" · Din ka loss: "+inr(Math.max(0,-p))+(ml>0?" / "+inr(ml):"")+" · Trades: "+c+(mt>0?" / "+mt:""),"");
+ if(w.length)w.forEach(x=>add(x,"warn"));else if(!ml&&!mt)add("\"Strategy aur risk\" tab mein apni din ki limit set karein.","");
+ calc();
+}
+function calc(){
+ const e=n($("cEntry").value),sl=n($("cSl").value),lot=Math.max(1,Math.floor(n($("cLot").value))),allow=opening()*n(cfg.riskPct)/100,per=Math.abs(e-sl);
+ if(!e||!sl||!per||allow<=0){$("cOut").textContent="Capital, entry aur stop loss bharein.";return}
+ const q=Math.floor(allow/(per*lot))*lot;
+ $("cOut").textContent=q?"Quantity "+q+" tak · Risk "+inr(q*per)+" · 1:2 target "+(e+(e-sl)*2).toFixed(2)+" · Position value "+inr(q*e):"Is stop loss par ek lot bhi risk limit se bada hai. Ye trade chhodein.";
+}
+function drawChecks(){
+ const box=$("checks");box.textContent="";
+ cfg.checklist.forEach(x=>{const l=document.createElement("label"),f=document.createElement("input");f.type="checkbox";f.checked=!!(cur.checks||{})[x];f.onchange=()=>{cur.checks={...cur.checks,[x]:f.checked};changed()};l.append(f,document.createTextNode(x));box.append(l)});
+}
+function fillList(){$("stratList").textContent="";cfg.strategies.forEach(x=>{if(x.name)$("stratList").append(new Option(x.name))})}
+function saveCfg(){if(!ready){status("Abhi save nahi hua: data load nahi hua hai.");return}const c=copy(cfg);c.start=start;write(()=>col.doc("settings").set(c),"Save ho gaya ✓")}
+function drawPlan(){
+ ["riskPct","maxLoss","maxTrades"].forEach(k=>$(k).value=cfg[k]??"");$("checklist").value=cfg.checklist.join("\n");
+ const box=$("strats");box.textContent="";
+ cfg.strategies.forEach((x,i)=>{const d=document.createElement("div");d.className="trade stack";
+  [["name","Strategy ka naam","input"],["entry","Entry ke niyam","textarea"],["exit","Stop loss aur exit","textarea"]].forEach(([k,label,tag])=>{const l=document.createElement("label"),f=document.createElement(tag);l.textContent=label;f.id="s"+i+k;f.value=x[k]||"";f.onchange=()=>{x[k]=f.value;fillList();saveCfg()};l.append(f);d.append(l)});
+  const b=document.createElement("button");b.type="button";b.textContent="Strategy hatayein";b.style.alignSelf="flex-start";
+  b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Pakka? Dobara dabayein";return}cfg.strategies.splice(i,1);drawPlan();fillList();saveCfg()};d.append(b);box.append(d)});
+}
+function drawTrades(){
+ $("trades").textContent="";
+ cur.trades.forEach((t,i)=>{
+  const box=document.createElement("div"),g=document.createElement("div"),foot=document.createElement("div");
+  box.className="trade";g.className="grid";foot.className="row";foot.style.marginTop="8px";
+  TF.forEach(([k,label,type])=>{const l=document.createElement("label");l.textContent=label;let f;
+   if(Array.isArray(type)){f=document.createElement("select");type.forEach(o=>f.add(new Option(o)))}else{f=document.createElement("input");f.type=type;if(type==="number")f.step="any";if(k==="setup")f.setAttribute("list","stratList");if(k==="symbol")f.setAttribute("list","idxList")}
+   f.id="t"+i+k;f.value=t[k]??(k==="side"?"Buy":"");f.oninput=()=>{t[k]=f.value;changed()};l.append(f);g.append(l)});
+  const o=document.createElement("output"),x=document.createElement("button");x.type="button";x.textContent="Trade hatayein";
+  x.onclick=()=>{cur.trades.splice(i,1);drawTrades();changed()};foot.append(o,x);box.append(g,foot);$("trades").append(box)});
+}
+function load(){
+ cur=days[date]?{...blank(),...copy(days[date])}:blank();dirty=false;
+ $("date").value=date;DAY.forEach(k=>$(k).value=cur[k]??"");$("start").value=start??"";
+ drawTrades();drawChecks();drawShots();expBanner();totals();disarm();
+}
+function write(p,msg){
+ pending++;status("Save ho raha hai…");
+ chain=chain.then(p).then(()=>{if(!--pending&&!dirty)status(msg)},e=>{pending--;status("Save nahi hua ("+(e&&e.code||"error")+"). Net check karke 'Sheet save karein' dabayein.");dirty=true});
+}
+function flush(){
+ clearTimeout(timer);if(!dirty)return;if(!ready){status("Abhi save nahi hua: data load nahi hua hai.");return}
+ const k=date,d=copy(cur);dirty=false;days[k]=d;
+ write(()=>col.doc("day-"+k).set(d),"Save ho gaya ✓");
+}
+function changed(){dirty=true;status("Likha ja raha hai…");totals();clearTimeout(timer);timer=setTimeout(flush,1200)}
+function go(k){flush();if(dirty){status("Pehle ye sheet save karein, phir tarikh badlein.");$("date").value=date;return false}date=k;load();return true}
+let armed=false;function disarm(){armed=false;$("del").textContent="Is din ki sheet mitayein"}
+
+DAY.forEach(k=>$(k).oninput=()=>{cur[k]=$(k).value;changed()});
+$("start").onchange=()=>{start=$("start").value===""?null:n($("start").value);totals();saveCfg()};
+$("date").onchange=()=>{if($("date").value)go($("date").value)};
+$("add").onclick=()=>{cur.trades.push({side:"Buy"});drawTrades();totals()};
+$("save").onclick=()=>{dirty=true;flush()};
+$("del").onclick=()=>{
+ if(!armed){armed=true;$("del").textContent="Pakka mitana hai? Dobara dabayein";return}
+ clearTimeout(timer);const k=date;(cur.shots||[]).forEach(x=>assets&&assets.delete(x.id).catch(()=>{}));delete days[k];load();write(()=>col.doc("day-"+k).delete(),"Sheet mita di gayi")};
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const table=(head,rows)=>"<table><tr>"+head.map(h=>"<th>"+h+"</th>").join("")+"</tr>"+rows.join("")+"</table>";
+const money=v=>'<td class="'+(v>0?"up":v<0?"down":"")+'">'+inr(v)+"</td>";
+const range=()=>ledger().filter(r=>(!$("from").value||r.k>=$("from").value)&&(!$("to").value||r.k<=$("to").value));
+function analyse(){
+ const R=range(),T=R.flatMap(r=>(r.d.trades||[]).filter(done)),w=T.filter(t=>pnl(t)>0),l=T.filter(t=>pnl(t)<0);
+ const total=R.reduce((s,r)=>s+r.net,0),sum=a=>a.reduce((s,t)=>s+pnl(t),0);
+ let eq=0,peak=0,dd=0;R.forEach(r=>{eq+=r.net;peak=Math.max(peak,eq);dd=Math.max(dd,peak-eq)});
+ const nets=R.map(r=>r.net),all=ledger();
+ $("stats").innerHTML=[["Net P&L",inr(total)],["Abhi ki capital",inr(all.length?all[all.length-1].close:n(start))],["Trade wale din",R.filter(r=>r.count).length],["Total trades",R.reduce((s,r)=>s+r.count,0)],["Win rate",T.length?Math.round(w.length/T.length*100)+"%":"–"],["Average profit",w.length?inr(sum(w)/w.length):"–"],["Average loss",l.length?inr(sum(l)/l.length):"–"],["Sabse accha din",nets.length?inr(Math.max(...nets)):"–"],["Sabse kharab din",nets.length?inr(Math.min(...nets)):"–"],["Peak se sabse badi girawat",inr(dd)]].map(([a,b])=>'<div class="num">'+a+"<b>"+b+"</b></div>").join("");
+ const none='<p class="note">Sheet bharne ke baad yahan chart dikhega.</p>';
+ const S=R.slice(-90);
+ if(!S.length){$("line").innerHTML=$("bars").innerHTML=none}else{
+  const c=S.map(r=>r.close),lo=Math.min(...c),hi=Math.max(...c),span=hi-lo||1;
+  const pts=c.map((v,i)=>(c.length>1?5+i*590/(c.length-1):300)+","+(140-(v-lo)/span*130));
+  const cap='<p class="note">'+S[0].k+" se "+S[S.length-1].k+" · ";
+  $("line").innerHTML='<svg viewBox="0 0 600 150" preserveAspectRatio="none" role="img" aria-label="Capital chart"><polyline fill="none" style="stroke:var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" points="'+pts.join(" ")+'"/>'+(c.length===1?'<circle cx="300" cy="140" r="4" style="fill:var(--accent)"/>':"")+"</svg>"+cap+"kam se kam "+inr(lo)+", zyada se zyada "+inr(hi)+"</p>";
+  const m=Math.max(...S.map(r=>Math.abs(r.net)))||1,bw=600/Math.max(S.length,12);
+  $("bars").innerHTML='<svg viewBox="0 0 600 150" preserveAspectRatio="none" role="img" aria-label="Daily profit loss chart"><line x1="0" x2="600" y1="75" y2="75" style="stroke:var(--line)"/>'+S.map((r,i)=>{const h=Math.abs(r.net)/m*70;return'<rect x="'+(i*bw+bw*.15)+'" width="'+bw*.7+'" y="'+(r.net>=0?75-h:75)+'" height="'+h+'" style="fill:var(--'+(r.net>=0?"up":"down")+')"><title>'+esc(r.k)+": "+inr(r.net)+"</title></rect>"}).join("")+"</svg>"+cap+"sabse badi bar "+inr(m)+"</p>";
+ }
+ const by={};T.forEach(t=>{const k=(t.setup||"").trim()||"(setup nahi likha)";(by[k]=by[k]||[]).push(t)});
+ $("setups").innerHTML=table(["Setup","Trades","Win rate","P&L"],Object.entries(by).map(([k,a])=>"<tr><td>"+esc(k)+"</td><td>"+a.length+"</td><td>"+Math.round(a.filter(t=>pnl(t)>0).length/a.length*100)+"%</td>"+money(sum(a))+"</tr>"));
+ const group=(id,title,key)=>{const g={};R.forEach(r=>{const k=key(r);if(k)(g[k]=g[k]||[]).push(r)});$(id).innerHTML=table([title,"Din","Trades","Net P&L"],Object.entries(g).map(([k,a])=>"<tr><td>"+esc(k)+"</td><td>"+a.length+"</td><td>"+a.reduce((s,r)=>s+r.count,0)+"</td>"+money(a.reduce((s,r)=>s+r.net,0))+"</tr>"))};
+ group("months","Mahina",r=>r.k.slice(0,7));group("moods","Mood",r=>r.d.mood);group("ruleStats","Rules follow",r=>r.d.rules);
+ const rs=T.filter(riskOf).map(t=>pnl(t)/riskOf(t)),gain=sum(w),pain=-sum(l);
+ $("stats").insertAdjacentHTML("beforeend",[["Profit factor",pain?(gain/pain).toFixed(2):"–"],["Average R",rs.length?(rs.reduce((a,b)=>a+b,0)/rs.length).toFixed(2):"–"]].map(([a,b])=>'<div class="num">'+a+"<b>"+b+"</b></div>").join(""));
+ $("history").innerHTML=table(["Tarikh","Trades","Opening","Net P&L","Add / nikala","Closing","Mood","Rules","Photo"],R.slice().reverse().map(r=>'<tr><td><button data-d="'+esc(r.k)+'">'+esc(r.k)+"</button></td><td>"+r.count+"</td><td>"+inr(r.open)+"</td>"+money(r.net)+"<td>"+inr(n(r.d.fund))+"</td><td>"+inr(r.close)+"</td><td>"+esc(r.d.mood||"")+"</td><td>"+esc(r.d.rules||"")+"</td><td>"+(r.d.shots||[]).length+"</td></tr>"));
+}
+window.showView=view;function view(v){["sheet","data","plan","exp","pat"].forEach(k=>{$(k+"View").hidden=k!==v});$("tabSheet").className=v==="sheet"?"on":"";$("tabData").className=v==="data"?"on":"";$("tabPlan").className=v==="plan"?"on":"";$("tabExp").className=v==="exp"?"on":"";$("tabPat").className=v==="pat"?"on":"";if(v==="exp")drawExp();flush();if(v==="data")analyse();if(v==="plan"&&ready)drawPlan();if(v==="sheet"&&ready){drawChecks();totals()}}
+$("tabData").onclick=()=>view("data");
+$("tabPlan").onclick=()=>view("plan");
+$("tabSheet").onclick=()=>{view("sheet");if(ready&&date!==today())go(today())};
+["cEntry","cSl","cLot"].forEach(k=>$(k).oninput=calc);
+["riskPct","maxLoss","maxTrades"].forEach(k=>$(k).onchange=()=>{cfg[k]=$(k).value;saveCfg()});
+$("checklist").onchange=()=>{cfg.checklist=[...new Set($("checklist").value.split("\n").map(x=>x.trim()).filter(Boolean))];saveCfg()};
+$("addStrat").onclick=()=>{cfg.strategies.push({name:"",entry:"",exit:""});drawPlan()};
+$("examples").onclick=()=>{EX.filter(e=>!cfg.strategies.some(x=>x.name===e.name)).forEach(e=>cfg.strategies.push({...e}));drawPlan();fillList();saveCfg()};
+$("from").onchange=$("to").onchange=analyse;
+$("history").onclick=e=>{const b=e.target.closest("button");if(b&&go(b.dataset.d))view("sheet")};
+$("csv").onclick=async()=>{
+ if(!dl)return status("Is jagah download available nahi hai.");
+ const q=v=>{let s=String(v??"");if(/^[=+\-@]/.test(s)&&isNaN(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
+ const rows=[["Tarikh","Opening","Din ka net P&L","Add/Nikala","Charges","Closing","Market","Mood","Rules","Plan","Galtiyan","Seekh",...TF.map(f=>f[1]),"Trade P&L"]];
+ range().forEach(r=>{const t=(r.d.trades||[]).filter(used);(t.length?t:[null]).forEach(x=>rows.push([r.k,r.open,r.net,r.d.fund,r.d.charges,r.close,r.d.market,r.d.mood,r.d.rules,r.d.plan,r.d.mistake,r.d.lesson,...TF.map(f=>x?x[f[0]]:""),x&&done(x)?pnl(x):""]))});
+ try{await dl.save({filename:"trading-journal-"+today()+".csv",data:"\ufeff"+rows.map(r=>r.map(q).join(",")).join("\n")})}catch(e){status("Download nahi hua.")}
+};
+document.addEventListener("visibilitychange",()=>{if(document.hidden)return flush();const t=today();if(ready&&t!==lastToday){if(date!==lastToday||go(t))lastToday=t}});
+
+const Q=["Aaj ka lakshya: apne niyam follow karna.","Sabr bhi ek position hai.","Capital bacha hai to mauke milte rahenge.","Har din ek seekh, har seekh se behtar trader.","Chhota risk, shant mann.","Ek accha trade jaldi ke das trades se behtar.","Galti likh li, to aadhi sudhar gayi."];
+$("quote").textContent=Q[new Date().getDay()];
+const IDX=["NIFTY 50","NIFTY BANK","NIFTY FINANCIAL SERVICES","NIFTY MIDCAP SELECT","NIFTY NEXT 50","SENSEX","BANKEX","SENSEX 50","NIFTY 100","NIFTY 200","NIFTY 500","NIFTY MIDCAP 50","NIFTY MIDCAP 100","NIFTY MIDCAP 150","NIFTY SMALLCAP 50","NIFTY SMALLCAP 100","NIFTY SMALLCAP 250","NIFTY MICROCAP 250","NIFTY TOTAL MARKET","NIFTY AUTO","NIFTY FMCG","NIFTY IT","NIFTY MEDIA","NIFTY METAL","NIFTY PHARMA","NIFTY PSU BANK","NIFTY PRIVATE BANK","NIFTY REALTY","NIFTY HEALTHCARE","NIFTY CONSUMER DURABLES","NIFTY OIL & GAS","NIFTY ENERGY","NIFTY INFRASTRUCTURE","NIFTY COMMODITIES","NIFTY INDIA CONSUMPTION","NIFTY CPSE","NIFTY PSE","NIFTY MNC","NIFTY SERVICES SECTOR","NIFTY INDIA DEFENCE","INDIA VIX","BSE 100","BSE 200","BSE 500","BSE MIDCAP","BSE SMALLCAP"];
+IDX.forEach(x=>$("idxList").append(new Option(x)));
+// [name, weekday (0=Sun), has weekly]
+const EXP=[["Nifty 50",2,true],["Bank Nifty",2],["Fin Nifty",2],["Midcap Nifty",2],["Nifty Next 50",2],["Sensex",4,true],["Bankex",4],["Sensex 50",4]];
+const HOL=["2026-01-26","2026-03-03","2026-03-26","2026-03-31","2026-04-03","2026-04-14","2026-05-01","2026-05-28","2026-06-26","2026-09-14","2026-10-02","2026-10-20","2026-11-10","2026-11-24","2026-12-25","2027-01-26"];
+const iso=d=>d.toISOString().slice(0,10),at=k=>new Date(k+"T00:00:00Z"),plus=(d,x)=>new Date(+d+x*864e5);
+const closed=d=>d.getUTCDay()%6===0||HOL.includes(iso(d))||(cfg.holidays||[]).includes(iso(d));
+function expiries(from,days){
+ const out=[],a=at(from),end=iso(plus(a,days));
+ for(let d=plus(a,0);iso(d)<=iso(plus(a,days+10));d=plus(d,1))EXP.forEach(([name,wd,weekly])=>{
+  if(d.getUTCDay()!==wd)return;const monthly=plus(d,7).getUTCMonth()!==d.getUTCMonth();if(!weekly&&!monthly)return;
+  let x=d;while(closed(x))x=plus(x,-1);const k=iso(x);if(k>=from&&k<=end)out.push({k,name,type:monthly?"Monthly":"Weekly"})});
+ return out.sort((p,q)=>p.k.localeCompare(q.k));
+}
+const nice=k=>at(k).toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+function expBanner(){const e=expiries(date,0);$("expToday").textContent=e.length?"⏰ "+nice(date)+" ko expiry: "+e.map(x=>x.name+" ("+x.type+")").join(", "):nice(date)+" ko koi index expiry nahi. Agli: "+(expiries(date,45)[0]?expiries(date,45)[0].name+", "+nice(expiries(date,45)[0].k):"–")}
+function drawExp(){
+ const now=today(),all=expiries(now,60),left=k=>{const x=Math.round((at(k)-at(now))/864e5);return x?x+" din baaki":"Aaj"};
+ $("nextExp").innerHTML=table(["Index","Agli expiry","Type","Kitne din"],EXP.map(([name])=>{const x=all.find(e=>e.name===name);return x?"<tr><td>"+name+"</td><td>"+nice(x.k)+"</td><td>"+x.type+"</td><td>"+left(x.k)+"</td></tr>":""}));
+ const g={};all.forEach(e=>(g[e.k]=g[e.k]||[]).push(e.name+(e.type==="Monthly"?" (M)":"")));
+ $("calExp").innerHTML=table(["Tarikh","Index (M = monthly)"],Object.entries(g).map(([k,v])=>"<tr><td>"+nice(k)+'</td><td style="white-space:normal">'+v.join(", ")+"</td></tr>"));
+ if(document.activeElement!==$("holidays"))$("holidays").value=(cfg.holidays||[]).join("\n");
+}
+let assets=null;
+const note=t=>$("shotNote").textContent=t;
+function drawShots(){
+ const box=$("shots");box.textContent="";
+ (cur.shots||[]).forEach((x,i)=>{const d=document.createElement("div"),im=document.createElement("img"),b=document.createElement("button");
+  localStore.url(x.id).then(u=>{if(u)im.src=u});im.alt="Setup screenshot "+(i+1);im.onclick=()=>{$("zoomImg").src=im.src;$("zoom").showModal()};
+  b.type="button";b.textContent="Hatayein";b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent="Pakka?";return}cur.shots.splice(i,1);drawShots();changed();assets&&assets.delete(x.id).catch(()=>{})};
+  d.append(im,b);box.append(d)});
+}
+async function shrink(f){
+ try{const bm=await createImageBitmap(f),r=Math.min(1,1800/Math.max(bm.width,bm.height)),c=document.createElement("canvas");c.width=bm.width*r;c.height=bm.height*r;
+  const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0,c.width,c.height);
+  const out=await new Promise(res=>c.toBlob(res,"image/jpeg",.85));return out&&out.size<f.size?out:f}catch(e){return f}
+}
+$("file").onchange=async()=>{
+ const files=[...$("file").files],k=date;$("file").value="";if(!assets||!ready){note("Data load hone ke baad photo dobara chunein.");return}
+ for(const f of files){
+  note("Upload ho raha hai…");
+  try{const up=await assets.upload(await shrink(f));
+   if(date===k){cur.shots=[...(cur.shots||[]),{id:up.id}];drawShots();changed()}
+   else{const d={...blank(),...copy(days[k]||{})};d.shots.push({id:up.id});days[k]=d;write(()=>col.doc("day-"+k).set(d),"Save ho gaya ✓")}
+   note("Screenshot jud gaya ✓")}
+  catch(e){note("Upload nahi hua ("+((e&&e.code)||"error")+"). Dobara koshish karein.");break}
+ }
+};
+$("zoomX").onclick=()=>$("zoom").close();
+$("holidays").onchange=()=>{cfg.holidays=$("holidays").value.split(/\s+/).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x));saveCfg();drawExp();expBanner()};
+$("tabExp").onclick=()=>view("exp");
+Promise.resolve(window.claude&&window.claude.use("assets")).then(a=>{assets=a;if(!a){$("file").disabled=true;note("Is view mein screenshot upload available nahi hai.")}});
+load();
+(async()=>{
+ const warn=t=>{status(t);$("warn").textContent="⚠ "+t+" Jo abhi bharenge wo save nahi hoga jab tak ye theek na ho.";$("warn").hidden=false};
+ const slow=setTimeout(()=>warn("Data abhi load nahi hua. Internet check karke page dobara kholein."),10000);
+ const fail=()=>{clearTimeout(slow);warn("Yahan data save nahi ho sakta. Browser ka private mode band karke app dobara kholein.")};
+ try{
+  const [db,user,d]=await Promise.all([claude.use("db"),claude.use("user"),claude.use("downloads")]);dl=d;
+  const id=user&&await user.id();if(!db||!id)return fail();
+  col=db.collection("data/users/"+id);
+  const apply=s=>{
+   if(!ready&&!s.docs.length&&s.metadata.fromCache)return;
+   const next={};let st=null;
+   const c=DEF();s.docs.forEach(x=>{if(x.id==="settings"){Object.assign(c,copy(x.data()));st=c.start}else if(x.id.startsWith("day-"))next[x.id.slice(4)]=copy(x.data())});
+   const early=!ready&&dirty?copy(cur):null,typed=start;
+   days=next;start=st;cfg=c;fillList();clearTimeout(slow);
+   const first=!ready;ready=true;$("warn").hidden=true;
+   if(!$("planView").contains(document.activeElement))drawPlan();
+   const typing=$("form").contains(document.activeElement);
+   if(first){
+    load();status(start==null?"Pehle apni shuruaati capital bharein.":"Aaj ki sheet taiyaar hai.");
+    if(start==null&&typed!=null){start=typed;$("start").value=typed;saveCfg();totals()}
+    // jo load se pehle bhara tha, use saved sheet ke saath jodein
+    if(early){const old=days[date];
+     if(old){DAY.forEach(k=>{if(early[k]!=="")cur[k]=early[k]});cur.checks={...cur.checks,...early.checks};const add=early.trades.filter(used);if(add.length)cur.trades=[...cur.trades.filter(used),...add]}
+     else cur=early;
+     DAY.forEach(k=>$(k).value=cur[k]??"");drawTrades();drawChecks();dirty=true;totals();flush()}
+   }
+   else if(!dirty&&!pending&&!typing)load();else totals();
+   if(!$("dataView").hidden)analyse();
+   expBanner();if(!$("expView").hidden)drawExp();
+  };
+  col.onSnapshot(apply,fail);
+  col.get().then(s=>{if(!ready&&!s.metadata.fromCache)apply(s)}).catch(()=>{});
+ }catch(e){fail()}
+})();
+})();
+</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+// candle: [open,high,low,close], 0-100
+const C=[["Hammer","Girawat ke baad: kharidar wapas aa rahe",[[70,75,52,56],[56,60,40,44],[50,58,15,56]]],
+["Inverted Hammer","Girawat ke baad palatne ka ishara",[[75,78,55,58],[58,60,40,42],[36,68,34,42]]],
+["Hanging Man","Tezi ke baad savdhani",[[25,45,22,42],[42,62,40,60],[70,76,35,75]]],
+["Shooting Star","Tezi ke baad upar se rejection",[[25,45,22,42],[42,62,40,60],[64,95,62,69]]],
+["Doji","Kharidar-bikwal barabar: confusion",[[30,55,28,52],[55,80,30,56]]],
+["Bullish Engulfing","Hari candle pichhli laal ko dhak de: tezi",[[68,72,52,55],[52,55,38,40],[36,74,32,70]]],
+["Bearish Engulfing","Laal candle pichhli hari ko dhak de: mandi",[[30,48,28,45],[48,62,45,60],[66,70,25,30]]],
+["Piercing Line","Hari candle laal ke aadhe se upar band",[[78,80,42,45],[36,68,32,65]]],
+["Dark Cloud Cover","Laal candle hari ke aadhe se neeche band",[[30,68,28,65],[76,80,40,44]]],
+["Morning Star","Teen candle: neeche se tezi ka palatna",[[80,83,48,50],[40,45,30,37],[44,75,42,72]]],
+["Evening Star","Teen candle: upar se mandi ka palatna",[[20,52,18,50],[62,72,58,65],[58,60,26,28]]],
+["Bullish Harami","Badi laal ke andar chhoti hari: girawat thak rahi",[[80,84,25,30],[42,58,38,55]]],
+["Bearish Harami","Badi hari ke andar chhoti laal: tezi thak rahi",[[25,82,20,78],[65,70,48,50]]],
+["Three White Soldiers","Lagataar teen mazboot hari candle",[[18,42,15,40],[35,63,32,60],[55,86,52,84]]],
+["Three Black Crows","Lagataar teen mazboot laal candle",[[84,86,58,60],[65,68,38,40],[45,48,15,18]]],
+["Marubozu","Bina wick ki badi candle: ek taraf ka zor",[[18,85,18,85]]]];
+// chart: price line ke points, level: tooti hui line
+const P=[["Double Top","Do baar upar se wapas: neckline tootne par mandi",[10,80,45,80,45,15],45],
+["Double Bottom","Do baar neeche se uchhal: neckline tootne par tezi",[90,20,55,20,55,88],55],
+["Head and Shoulders","Upar ka palatna, neckline tootne par",[10,60,35,88,35,62,35,10],35],
+["Inverse Head and Shoulders","Neeche ka palatna, neckline tootne par",[90,40,65,12,65,38,65,90],65],
+["Ascending Triangle","Seedha resistance, upar uthte low: breakout dekhein",[10,70,30,70,48,70,60,92],70],
+["Descending Triangle","Seedha support, neeche girte high: breakdown dekhein",[90,30,70,30,52,30,40,8],30],
+["Bull Flag","Tez chaal ke baad chhota aaram, phir tezi",[8,70,55,64,50,59,48,92]],
+["Bear Flag","Tez girawat ke baad chhota uchhal, phir mandi",[92,30,45,36,50,41,52,8]],
+["Cup and Handle","Gol tali aur chhota handle, upar breakout",[75,45,25,18,25,45,75,58,92],75],
+["Rectangle / Range","Do level ke beech: tootne ki disha dekhein",[25,70,30,70,30,70,30,92],70]];
+const y=v=>100-v;
+const card=(box,name,text,body)=>{const f=document.createElement("figure");f.innerHTML='<svg viewBox="0 0 120 100" role="img" aria-label="'+name+'">'+body+'</svg><b>'+name+'</b><span>'+text+'</span>';$(box).append(f)};
+C.forEach(([n,t,a])=>{const gap=120/(a.length+1);card("candles",n,t,a.map(([o,h,l,c],i)=>{const x=gap*(i+1),col=c>=o?"var(--up)":"var(--down)";return'<path d="M'+x+' '+y(h)+'V'+y(l)+'" style="stroke:'+col+'" stroke-width="2"/><rect x="'+(x-8)+'" y="'+y(Math.max(o,c))+'" width="16" height="'+Math.max(2,Math.abs(c-o))+'" style="fill:'+col+'"/>'}).join(""))});
+P.forEach(([n,t,a,lv])=>card("charts",n,t,(lv!=null?'<path d="M4 '+y(lv)+'H116" style="stroke:var(--mute)" stroke-dasharray="4 3"/>':"")+'<polyline fill="none" style="stroke:var(--accent)" stroke-width="3" stroke-linejoin="round" points="'+a.map((v,i)=>(5+i*110/(a.length-1))+","+y(v)).join(" ")+'"/>'));
+$("tabPat").onclick=()=>window.showView("pat");
+
+// poora backup aur restore
+const toData=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});
+$("backup").onclick=async()=>{try{
+ const images={};for(const [k,b] of await localStore.all("images"))images[k]=await toData(b);
+ const d=await claude.use("downloads");await d.save({filename:"trading-journal-backup-"+new Date().toLocaleDateString("en-CA")+".json",data:JSON.stringify({app:"trading-journal",docs:Object.fromEntries(await localStore.all("docs")),images})});
+ $("bkNote").textContent="Backup file ban gayi. Ise Drive ya kisi surakshit jagah rakhein."}catch(e){$("bkNote").textContent="Backup nahi ban paya."}};
+$("restore").onchange=async()=>{const f=$("restore").files[0];if(!f)return;try{
+ const j=JSON.parse(await f.text());if(j.app!=="trading-journal"||!j.docs)throw 0;
+ for(const [k,u] of Object.entries(j.images||{})){if(!/^data:image\//.test(u))continue;const b=await(await fetch(u)).blob();await localStore.run("images","readwrite",o=>o.put(b,k))}
+ for(const [k,v] of Object.entries(j.docs))await localStore.run("docs","readwrite",o=>o.put(v,k));
+ location.reload()}catch(e){$("bkNote").textContent="Ye sahi backup file nahi hai."}};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+})();
+</script>
+</body></html>
